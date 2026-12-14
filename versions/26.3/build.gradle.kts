@@ -1,7 +1,7 @@
 import org.gradle.kotlin.dsl.invoke
 
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
     id("fabric-conventions")
     id("maven-publish-conventions")
     java
