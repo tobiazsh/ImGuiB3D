@@ -1,7 +1,7 @@
 import org.gradle.kotlin.dsl.invoke
 
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
     id("fabric-conventions")
     id("maven-publish-conventions")
     java
@@ -26,6 +26,10 @@ group = rootProject.property("maven_group").toString()
 
 base {
     archivesName = project.property("archives_base_name").toString()
+}
+
+tasks.register("prepareKotlinBuildScriptModel"){
+    description = "Apparently necessary to get 26.3 going"
 }
 
 loom {
