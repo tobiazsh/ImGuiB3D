@@ -28,6 +28,10 @@ base {
     archivesName = project.property("archives_base_name").toString()
 }
 
+tasks.register("prepareKotlinBuildScriptModel"){
+    description = "Apparently necessary to get 26.3 going"
+}
+
 loom {
     splitEnvironmentSourceSets()
     accessWidenerPath = file("src/main/resources/imguib3d.classtweaker")
