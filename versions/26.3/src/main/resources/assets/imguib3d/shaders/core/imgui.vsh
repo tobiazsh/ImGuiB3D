@@ -22,12 +22,12 @@ layout(std140, binding = 0) uniform projectionMatrix {
     mat4 Value;
 };
 
-in vec2 position;
-in vec2 uv;
-in vec4 color;
+layout(location = 0) in vec2 position;
+layout(location = 1)  in vec2 uv;
+layout(location = 2)  in vec4 color;
 
-out vec2 fragUv;
-out vec4 fragColor;
+layout(location = 0) out vec2 fragUv;
+layout(location = 1) out vec4 fragColor;
 
 void main() {
     fragUv = uv;
