@@ -52,8 +52,14 @@ public abstract class SecondTestOverlay implements ImGuiOverlay, ImplementableTe
             if (ImGui.button("Dispose fonts"))
                 FontManager.getInstance().disposeAll();
 
-            if (showImage)
+            if (showImage && flowerTexture != null && flowerTexture.isUsable())
                 ImGui.image(flowerTexture.getTextureId(), 512, 512);
+
+            if (ImGui.button("Dispose textures") && flowerTexture != null)
+                flowerTexture.dispose();
+
+            if (ImGui.button("Dispose textures SAFELY") && flowerTexture != null)
+                flowerTexture.disposeSafe();
 
             ImGui.inputText("Input", inputBuffer);
 
