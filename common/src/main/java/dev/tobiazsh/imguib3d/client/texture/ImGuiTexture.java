@@ -6,9 +6,14 @@ package dev.tobiazsh.imguib3d.client.texture;
 public interface ImGuiTexture {
 
     /**
-     * Disposes the texture and releases any associated resources.
+     * Disposes the texture and releases any associated resources immediately.
      */
     void dispose();
+
+    /**
+     * Disposes the texture and releases any associated resources between frames.
+     */
+    void disposeSafe();
 
     /**
      * Uploads the texture data to the GPU. This method should be called before rendering the texture.
@@ -24,6 +29,8 @@ public interface ImGuiTexture {
      * Checks if the texture has already been disposed. Disposed automatically should assume unusable.
      */
     boolean isDisposed();
+
+    boolean shouldDispose();
 
     /**
      * Checks if the texture is currently bound to the GPU for rendering and can be used to do so.

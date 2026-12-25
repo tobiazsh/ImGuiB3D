@@ -13,6 +13,7 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.*;
 import com.mojang.blaze3d.vulkan.VulkanGpuTexture;
+import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
 
@@ -27,6 +28,7 @@ public class ImGuiTextureImpl implements ImGuiTexture {
     private boolean isDisposed;
     private boolean isUploaded;
     private boolean isBound;
+    private boolean shouldDispose;
 
     private GpuTexture gpuTexture;
     private GpuTextureView gpuTextureView;
@@ -167,7 +169,7 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         }
 
         if (gpuSampler != null) {
-            gpuSampler.close();
+            // gpuSampler.close(); // Do not close! GPU Sampler is shared through cache.
             gpuSampler = null;
         }
 
@@ -179,6 +181,12 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         isUploaded = false;
         isBound = false;
         isDisposed = true;
+        shouldDispose = false;
+    }
+
+    @Override
+    public void disposeSafe() {
+        this.shouldDispose = true;
     }
 
     /**
@@ -234,8 +242,13 @@ public class ImGuiTextureImpl implements ImGuiTexture {
     }
 
     @Override
+    public boolean shouldDispose() {
+        return shouldDispose;
+    }
+
+    @Override
     public boolean isUsable() {
-        return isUploaded && !isDisposed;
+        return isUploaded && !isDisposed && !shouldDispose;
     }
 
     @Override

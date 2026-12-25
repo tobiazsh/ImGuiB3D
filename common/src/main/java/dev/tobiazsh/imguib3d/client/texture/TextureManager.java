@@ -67,6 +67,12 @@ public final class TextureManager {
     }
 
     public void clean() {
+        // Dispose undisposed, but marked as disposable textures
+        textures.values().forEach(texture -> {
+            if (texture.shouldDispose()) texture.dispose();
+        });
+
+        // Remove old textures
         textures.values().removeIf(ImGuiTexture::isDisposed);
         queuedTextures.removeIf(ImGuiTexture::isDisposed);
     }

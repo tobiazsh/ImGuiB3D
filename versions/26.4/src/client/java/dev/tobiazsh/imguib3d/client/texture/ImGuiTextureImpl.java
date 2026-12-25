@@ -30,6 +30,7 @@ public class ImGuiTextureImpl implements ImGuiTexture {
     private boolean isDisposed;
     private boolean isUploaded;
     private boolean isBound;
+    private boolean shouldDispose;
 
     private GpuTexture gpuTexture;
     private GpuTextureView gpuTextureView;
@@ -182,6 +183,12 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         isUploaded = false;
         isBound = false;
         isDisposed = true;
+        shouldDispose = false;
+    }
+
+    @Override
+    public void disposeSafe() {
+        this.shouldDispose = true;
     }
 
     /**
@@ -234,6 +241,11 @@ public class ImGuiTextureImpl implements ImGuiTexture {
     @Override
     public boolean isDisposed() {
         return isDisposed;
+    }
+
+    @Override
+    public boolean shouldDispose() {
+        return shouldDispose;
     }
 
     @Override
