@@ -85,21 +85,12 @@ public class ImGuiTextureImpl implements ImGuiTexture {
             final GpuTextureView textureView,
             final GpuSampler sampler,
             final NativeImage imageObject,
-            final String label
+            final @Nullable String label
     ) {
         if (imageObject.isClosed())
             throw new IllegalArgumentException("NativeImage must not be closed when passed to ImGuiTextureImpl constructor");
 
-        final ByteBuffer srcBuffer = imageObject.getPixelBytes();
-
-        // Allocate a fresh off-heap direct buffer that survives imageObject.close()
-        final ByteBuffer directCopy = MemoryUtil.memAlloc(srcBuffer.remaining());
-        directCopy.put(srcBuffer);
-        directCopy.flip();
-
-        this(gpuTexture, textureView, sampler, directCopy, label);
-
-        imageObject.close(); // Close the NativeImage after storing its data in the GPU texture
+        this(gpuTexture, textureView, sampler, imageObject.getPixelBytes(), label);
     }
 
     /**
