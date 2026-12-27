@@ -224,7 +224,7 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         }
 
         if (gpuSampler != null) {
-            gpuSampler.close();
+            // gpuSampler.close(); Do not close shared sampler
             gpuSampler = null;
         }
 
