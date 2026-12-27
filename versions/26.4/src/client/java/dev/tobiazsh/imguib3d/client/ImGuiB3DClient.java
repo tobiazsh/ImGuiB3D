@@ -4,8 +4,6 @@
 package dev.tobiazsh.imguib3d.client;
 
 import dev.tobiazsh.imguib3d.client.overlay.ImGuiOverlayManager;
-import dev.tobiazsh.imguib3d.client.shader.ShaderManager;
-import dev.tobiazsh.imguib3d.client.shader.ShaderManagerImpl;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -22,7 +20,6 @@ public class ImGuiB3DClient implements ClientModInitializer {
 
     public static final Logger LOGGER = LogManager.getLogger("ImGuiB3D CLIENT");
     public static final String VERSION = getVersion();
-    private static final ShaderManager SHADER_MANAGER = new ShaderManagerImpl();
 
     private static final String MINECRAFT_DEPENDENCY_ID = "minecraft";
 
@@ -80,9 +77,5 @@ public class ImGuiB3DClient implements ClientModInitializer {
         }
 
         return true;
-    }
-
-    public static ShaderManager getShaderManager() {
-        return SHADER_MANAGER;
     }
 }

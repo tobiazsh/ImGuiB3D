@@ -468,8 +468,6 @@ public class ImGuiImplBlaze3D {
                 fontTextureView,
                 fontTextureSampler,
                 fontTexturePixels,
-                textureWidth.get(),
-                textureHeight.get(),
                 "ImGui Font Atlas"
         );
 
