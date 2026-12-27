@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
 
 public class ImGuiTextureImpl implements ImGuiTexture {
@@ -37,10 +38,39 @@ public class ImGuiTextureImpl implements ImGuiTexture {
     private GpuSampler gpuSampler;
     private ByteBuffer imageBuffer;
 
-    private final int width;
-    private final int height;
-
     private final String label;
+
+    /**
+     * Creates a new ImGuiTextureImpl instance with the given parameters.
+     *
+     * @param gpuTexture The GPU texture object.
+     * @param textureView The GPU texture view object.
+     * @param sampler The GPU sampler object.
+     * @param imageBuffer The pixel data as a ByteBuffer. Do not close this buffer after passing it to this constructor, as
+     *               it will be used for uploading the texture data to the GPU.
+     *               The buffer will be copied. After passing, you need to close the passed buffer if you don't
+     *               need it anymore.
+     * @param label The label for the texture, used for debugging purposes.
+     */
+    public ImGuiTextureImpl(
+            final GpuTexture gpuTexture,
+            final GpuTextureView textureView,
+            final GpuSampler sampler,
+            final ByteBuffer imageBuffer,
+            final @Nullable String label
+    ) {
+        this.gpuTexture = gpuTexture;
+        this.gpuTextureView = textureView;
+        this.gpuSampler = sampler;
+        this.label = label;
+
+        final ByteBuffer ownedCopy = MemoryUtil.memAlloc(imageBuffer.remaining());
+        ownedCopy.put(imageBuffer.duplicate());
+        ownedCopy.flip();
+        this.imageBuffer = ownedCopy;
+
+        TextureManager.getInstance().queueTexture(this);
+    }
 
     /**
      * Creates a new ImGuiTextureImpl instance with the given parameters.
@@ -56,19 +86,10 @@ public class ImGuiTextureImpl implements ImGuiTexture {
             final GpuTextureView textureView,
             final GpuSampler sampler,
             final NativeImage imageObject,
-            final String label
+            final @Nullable String label
     ) {
         if (imageObject.isClosed())
             throw new IllegalArgumentException("NativeImage must not be closed when passed to ImGuiTextureImpl constructor");
-
-        final int textureWidth = gpuTexture.getWidth(0);
-        final int textureHeight = gpuTexture.getHeight(0);
-
-        if (imageObject.getWidth() != textureWidth)
-            throw new IllegalArgumentException("NativeImage width does not match GPU texture width: " + imageObject.getWidth() + " != " + textureWidth);
-
-        if (imageObject.getHeight() != textureHeight)
-            throw new IllegalArgumentException("NativeImage height does not match GPU texture height: " + imageObject.getHeight() + " != " + textureHeight);
 
         final ByteBuffer srcBuffer = imageObject.getPixelBytes();
 
@@ -77,50 +98,31 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         directCopy.put(srcBuffer);
         directCopy.flip();
 
-        this(gpuTexture, textureView, sampler, directCopy, textureWidth, textureHeight, label);
+        this(gpuTexture, textureView, sampler, directCopy, label);
 
         imageObject.close(); // Close the NativeImage after storing its data in the GPU texture
     }
 
     /**
-     * Creates a new ImGuiTextureImpl instance with the given parameters.
+     * Creates a new {@link ImGuiTextureImpl}.
      *
-     * @param gpuTexture The GPU texture object.
-     * @param textureView The GPU texture view object.
-     * @param sampler The GPU sampler object.
-     * @param imageBuffer The pixel data as a ByteBuffer. Do not close this buffer after passing it to this constructor, as
-     *               it will be used for uploading the texture data to the GPU.
-     *               The buffer will be copied. After passing, you need to close the passed buffer if you don't
-     *               need it anymore.
-     * @param width The width of the texture in imageBuffer.
-     * @param height The height of the texture in imageBuffer.
-     * @param label The label for the texture, used for debugging purposes.
+     * @param image The image as a NativeImage.
+     * @param filterMode The filter mode to apply to scaling.
+     * @param mipLevels The amount of mip levels in the texture (must be at least 1!).
+     * @param label The label to assign to the texture.
      */
     public ImGuiTextureImpl(
-            final GpuTexture gpuTexture,
-            final GpuTextureView textureView,
-            final GpuSampler sampler,
-            final ByteBuffer imageBuffer,
-            final int width,
-            final int height,
-            final String label
+            final NativeImage image,
+            final FilterMode filterMode,
+            final int mipLevels,
+            final @Nullable String label
     ) {
-        this.gpuTexture = gpuTexture;
-        this.gpuTextureView = textureView;
-        this.gpuSampler = sampler;
-        this.width = width;
-        this.height = height;
-        this.label = label;
+        if (mipLevels < 1) {
+            throw new RuntimeException(
+                    "Tried creating a texture with zero or negative mip levels. Must have at least one mip level!"
+            );
+        }
 
-        final ByteBuffer ownedCopy = MemoryUtil.memAlloc(imageBuffer.remaining());
-        ownedCopy.put(imageBuffer.duplicate());
-        ownedCopy.flip();
-        this.imageBuffer = ownedCopy;
-
-        TextureManager.getInstance().queueTexture(this);
-    }
-
-    public ImGuiTextureImpl(final NativeImage image, final @Nullable String label) {
         final GpuDevice device = RenderSystem.getDevice();
 
         final GpuTexture gpuTexture = device.createTexture(
@@ -130,23 +132,74 @@ public class ImGuiTextureImpl implements ImGuiTexture {
                 image.getWidth(),
                 image.getHeight(),
                 1,
-                1
+                mipLevels
         );
 
         final GpuTextureView gpuTextureView = device.createTextureView(gpuTexture);
-        final GpuSampler gpuSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        final GpuSampler gpuSampler = RenderSystem.getSamplerCache().getClampToEdge(filterMode, mipLevels > 1);
 
         this(gpuTexture, gpuTextureView, gpuSampler, image, label);
     }
 
-    public ImGuiTextureImpl(final InputStream inputStream, final @Nullable String label) throws IOException {
+    /**
+     * Creates a new {@link ImGuiTextureImpl}.
+     *
+     * @param image The image as a NativeImage.
+     * @param mipLevels The amount of mip levels in the texture (must be at least 1!).
+     * @param label The label to assign to the texture.
+     */
+    public ImGuiTextureImpl(
+            final NativeImage image,
+            final int mipLevels,
+            final @Nullable String label
+    ) {
+        this(image, FilterMode.NEAREST, mipLevels, label);
+    }
+
+    /**
+     * Creates a new {@link ImGuiTextureImpl}.<br>
+     * If you need mipmaps or a custom filter mode, consider using the other constructors of this class.
+     *
+     * @param image The image as a NativeImage.
+     * @param label The label to assign to the texture.
+     */
+    public ImGuiTextureImpl(
+            final NativeImage image,
+            final @Nullable String label
+    ) {
+        this(image, 1, label);
+    }
+
+    /**
+     * Creates a new {@link ImGuiTextureImpl}.<br>
+     * If you need mipmaps or a custom filter mode, consider using the other constructors of this class
+     * in combination with the {@link NativeImage#read(InputStream)} method.
+     *
+     * @param inputStream The input stream of the image to load.
+     * @param label The label to assign to the texture.
+     */
+    public ImGuiTextureImpl(
+            final InputStream inputStream,
+            final @Nullable String label
+    ) throws IOException {
         this(NativeImage.read(inputStream), label);
     }
 
-    public ImGuiTextureImpl(final Path path, final @Nullable String label) throws IOException {
+    /**
+     * Creates a new {@link ImGuiTextureImpl}.<br>
+     * If you need mipmaps or a custom filter mode, consider using the other constructors of this class
+     * in combination with the {@link NativeImage#read(InputStream)} and
+     * {@link Files#newInputStream(Path, OpenOption...)} methods.
+     *
+     * @param path The path to the image (outside the resources).
+     * @param label The label to assign to the texture.
+     */
+    public ImGuiTextureImpl(
+            final Path path,
+            final @Nullable String label
+    ) throws IOException {
         this(NativeImage.read(Files.newInputStream(path)), label);
     }
-
     public void bind(final String samplerName, final RenderPass renderPass) {
         renderPass.setUniform(
                 samplerName,
@@ -217,12 +270,30 @@ public class ImGuiTextureImpl implements ImGuiTexture {
         if (isUploaded)
             return;
 
-        commandEncoder.writeToTexture(
-                gpuTexture,
-                imageBuffer,
-                0, 0, 0, 0,
-                width, height
-        );
+        ByteBuffer src = imageBuffer.duplicate();
+        int w = gpuTexture.getWidth(0);
+        int h = gpuTexture.getHeight(0);
+
+        for (int i = 0; i < gpuTexture.getMipLevels(); i++) {
+            commandEncoder.writeToTexture(
+                    gpuTexture,
+                    src.duplicate(),
+                    i, 0, 0, 0,
+                    w, h
+            );
+
+            if (i + 1 < gpuTexture.getMipLevels()) { // If there's another image after that ...
+                // ... downscale next image
+                src = TextureUtil.downscale(
+                        src, w, h,
+                        gpuTexture.getWidth(i + 1),
+                        gpuTexture.getHeight(i + 1)
+                );
+
+                w = gpuTexture.getWidth(i + 1);
+                h = gpuTexture.getHeight(i + 1);
+            }
+        }
 
         this.isUploaded = true;
 
