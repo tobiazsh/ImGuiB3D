@@ -1,11 +1,9 @@
 #  Shader Manager
 
-ImGuiB3D brings its own shader manager as a result to Minecraft's texture manager loads some textures from the
-resources into an empty shader manager, obviously making the shader not discoverable in the main set. The shader
-manager is a service class, meaning each version brings its own implementation of the shader manager.
+ImGuiB3D for Minecraft 26.2 brings its own shader manager as a result to Minecraft's texture manager loads some textures from the
+resources into an empty shader manager, obviously making the shader not discoverable in the main set.
 
-The shader manager theoretically supports shaders other than in the GLSL language, although Minecraft currently only
-supports GLSL shaders.
+**The shader manager is only available for Minecraft version 26.2. Every version above it does not require it anymore.** It has been moved out of the main source set with version 1.1.6.
 
 The shader manager stores each shader's source code in a `String` along with the shader's type and the shader's ID
 (often the file name) inside a `Shader` object. Both the shader's type and ID are bundled inside a `ShaderKey` object.
