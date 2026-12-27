@@ -41,6 +41,10 @@ dependencies {
 
     // Non MC deps
 
+    // Testing
+    testImplementation("org.junit.jupiter:junit-jupiter:5.14.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.14.2")
+
     // Logging
     implementation(platform("org.apache.logging.log4j:log4j-bom:${log4jVersion}"))
     implementation("org.apache.logging.log4j:log4j-api:${log4jVersion}")
@@ -55,7 +59,9 @@ tasks.withType<Javadoc>().configureEach {
     }
 }
 
-
+tasks.test {
+    useJUnitPlatform()
+}
 
 // -------------- Native build configuration --------------
 
