@@ -74,7 +74,7 @@ class TextureUtil {
                 for (int srcY = (int) srcTop; srcY < Math.min(srcH, Math.ceil(srcBottom)); ++srcY) {
                     double weightW = Math.min(srcBottom, srcY + 1) - Math.max(srcTop, srcY);
 
-                    for (int srcX = (int) srcLeft; srcX < Math.ceil(srcRight); ++srcX) {
+                    for (int srcX = (int) srcLeft; srcX < Math.min(srcW, Math.ceil(srcRight)); ++srcX) {
                         double weightH = Math.min(srcRight, srcX + 1) - Math.max(srcLeft, srcX);
 
                         double pixelWeight = weightH * weightW;
